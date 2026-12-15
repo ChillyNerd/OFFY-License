@@ -1,0 +1,7 @@
+__pycache__
+.idea/
+.venv/
+venv/
+logs/
+config.yaml
+db/tags_db
