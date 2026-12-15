@@ -5,3 +5,4 @@ venv/
 logs/
 config.yaml
 db/tags_db
+.env
