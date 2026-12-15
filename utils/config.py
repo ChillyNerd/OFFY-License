@@ -72,7 +72,7 @@ class Config:
 
     def config_logging(self):
         current_date = str(datetime.datetime.now().date())
-        logs_path = os.path.join(os.getcwd(), '../logs')
+        logs_path = os.path.join(os.getcwd(), 'logs')
         if not os.path.exists(logs_path):
             os.mkdir(logs_path)
         handler = logging.handlers.RotatingFileHandler(os.path.join(logs_path, f'{current_date}.log'), mode='a',
