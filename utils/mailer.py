@@ -10,6 +10,7 @@ class Mailer:
     def __init__(self, config: Config, app_password: str = os.environ.get('APP_PASSWORD')):
         self.log = logging.getLogger("MAILER")
         self.app_password = app_password
+        self.code_ttl = config.code_ttl
         self.mailer_login = config.mailer_login
         self.mail_server = config.mailer_server
 

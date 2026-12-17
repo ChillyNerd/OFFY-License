@@ -15,6 +15,7 @@ class Config:
     app_port: int = 8000
     mailer_login: str = "example@example.com"
     mailer_server: str = "example.com"
+    code_ttl: int = 600
 
     def __init__(self, config_path: str = os.path.join(os.getcwd(), 'config.yaml')):
         if os.path.exists(config_path):
@@ -27,6 +28,8 @@ class Config:
                 self.set_config_parameter('app_port', config_file, int, 'app', 'port')
                 self.set_config_parameter('mailer_login', config_file, str, 'mail', 'login')
                 self.set_config_parameter('mailer_server', config_file, str, 'mail', 'server')
+                self.set_config_parameter('code_ttl', config_file, int, 'mail', 'code_ttl')
+
         else:
             default_config = {
                 'log':
@@ -46,7 +49,8 @@ class Config:
                 "mail":
                     {
                         "login": self.mailer_login,
-                        "server": self.mailer_server
+                        "server": self.mailer_server,
+                        "code_ttl": self.code_ttl
                     }
             }
             with open(config_path, mode='w') as file:
@@ -58,6 +62,7 @@ class Config:
         log.debug(f"DB PATH {self.db_path}")
         log.debug(f"APP HOST {self.app_host} PORT {self.app_port}")
         log.debug(f"MAILER SERVER {self.mailer_server} LOGIN {self.mailer_login}")
+        log.debug(f"MAILER CODE TTL {self.code_ttl}")
 
     def set_config_parameter(self, config_parameter, config_file: dict, parameter_type: type, *parameter_names):
         if len(parameter_names) == 0:
