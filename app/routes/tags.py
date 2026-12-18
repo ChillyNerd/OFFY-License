@@ -36,10 +36,10 @@ def init(source: AbstractApp):
             source.db.tags_schema.release_tag_device(release_data.tag_id, release_data.device_id, email)
         except TagNotFound:
             source.log.warning(f"Device {release_data.device_id} with tag {release_data.tag_id} is not found")
-            return JSONResponse({"msg": f"Tag {release_data.tag_id} is not found"}, status_code=not_found)
+            return JSONResponse({"msg": f"Device {release_data.device_id} with tag {release_data.tag_id} is not found"}, status_code=not_found)
         except NoAccess:
             source.log.warning(f"User {email} has no access for device {release_data.device_id} with tag {release_data.tag_id}")
-            return JSONResponse({"msg": f"User {email} has no access for tag {release_data.tag_id}"}, status_code=forbidden)
+            return JSONResponse({"msg": f"User {email} has no access for device {release_data.device_id} with tag {release_data.tag_id}"}, status_code=forbidden)
         except UserNotFound:
             source.log.warning(f"There is no user with email {email}")
             return JSONResponse({"msg": f"There is no user with email {email}"}, status_code=not_found)
