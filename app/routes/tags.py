@@ -4,10 +4,10 @@ from sqlalchemy.exc import IntegrityError
 
 from app.abstract_app import AbstractApp
 from app.defaults import ok, not_found, not_available, forbidden
-from db.exceptions import TagNotFound, NoAvailableTag
-from db.exceptions.no_access import NoAccess
 from app.models.register import RegisterData
 from app.models.release import ReleaseData
+from db.exceptions import TagNotFound, NoAvailableTag
+from db.exceptions.no_access import NoAccess
 
 
 def init(source: AbstractApp):

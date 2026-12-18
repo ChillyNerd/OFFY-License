@@ -1,5 +1,7 @@
+import hashlib
 import logging
 import os
+import secrets
 
 import jwt
 from fastapi import FastAPI, HTTPException, Depends
@@ -27,6 +29,11 @@ class ApplicationServer(AbstractApp):
         self.app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
         self.db = DB(config)
         self.mailer = Mailer(config)
+        self.code_ttl = config.code_ttl
+        self.access_ttl = config.access_ttl
+        self.refresh_ttl = config.refresh_ttl
+        self.code_cooldown = config.code_cooldown
+        self.verify_attempts = config.verify_attempts
         self.log = logging.getLogger('ApplicationServer')
         self.init_routes()
 
@@ -42,3 +49,9 @@ class ApplicationServer(AbstractApp):
             return jwt.decode(cred.credentials, os.environ.get('SECRET'), algorithms=["HS256"])["sub"]
         except jwt.PyJWTError:
             raise HTTPException(unauthorized, "Invalid token or token expired")
+
+    async def make_refresh(self, email: str) -> str:
+        token = secrets.token_urlsafe(48)
+        h = hashlib.sha256(token.encode()).hexdigest()
+        await self.redis.set(f"refresh:{h}", email, ex=self.refresh_ttl)
+        return token
