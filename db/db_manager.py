@@ -4,11 +4,13 @@ from sqlalchemy.orm import sessionmaker, Session
 from db.abstract_db import AbstractDB
 from db.schema.base import base
 from db.schema.tags import TagsSchema
+from db.schema.users import UsersSchema
 from utils.config import Config
 
 
 class DB(AbstractDB):
     tags_schema: TagsSchema
+    users_schema: UsersSchema
     engine: Engine
 
     def __init__(self, config: Config):
@@ -33,4 +35,5 @@ class DB(AbstractDB):
 
     def prepare(self):
         self.tags_schema = TagsSchema(self)
+        self.users_schema = UsersSchema(self)
         base.metadata.create_all(self.engine)

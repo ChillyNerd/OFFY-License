@@ -14,7 +14,7 @@ from app.models.verify import VerifyData
 
 
 def init(source: AbstractApp):
-    @source.app.post('/register', tags=['Auth'])
+    @source.app.post('/auth/register', tags=['Auth'])
     @source.limiter.limit("10/minute")
     async def send_code(request: Request, email_data: EmailData):
         email = email_data.email
@@ -27,18 +27,19 @@ def init(source: AbstractApp):
         source.mailer.send_message([email], "Подтверждение", f"Введите код {code}")
         return JSONResponse({"msg": f"Confirmation email sent to {email}"}, status_code=ok)
 
-    @source.app.post('/verify', tags=['Auth'])
+    @source.app.post('/auth/verify', tags=['Auth'])
     @source.limiter.limit("10/minute")
     async def verify_code(request: Request, verify_data: VerifyData):
         email = verify_data.email.lower()
         attempts = await source.redis.incr(f"attempts:{email}")
         await source.redis.expire(f"attempts:{email}", source.code_ttl)
-        if attempts > source.code_cooldown:
+        if attempts > source.verify_attempts:
             raise HTTPException(too_many_requests, "Too many attempts")
         stored = await source.redis.get(f"otp:{email}")
         if not stored or not hmac.compare_digest(stored, source.hash_code(email, verify_data.code)):
             raise HTTPException(client_error, "Invalid or expired validation code")
         await source.redis.delete(f"otp:{email}", f"attempts:{email}")
+        source.db.users_schema.register_user(email)
         return JSONResponse({
             "access_token": source.make_access(email),
             "refresh_token": await source.make_refresh(email),
@@ -46,16 +47,22 @@ def init(source: AbstractApp):
             "expires_in": source.access_ttl,
         }, status_code=ok)
 
-    @source.app.post('/refresh', tags=['Auth'])
+    @source.app.post('/auth/refresh', tags=['Auth'])
     @source.limiter.limit("10/minute")
     async def refresh(request: Request, refresh_data: RefreshData):
         h = hashlib.sha256(refresh_data.refresh_token.encode()).hexdigest()
         email = await source.redis.getdel(f"refresh:{h}")
         if not email:
             raise HTTPException(unauthorized, "Invalid or expired refresh token")
-        return {
+        return JSONResponse({
             "access_token": source.make_access(email),
             "refresh_token": await source.make_refresh(email),
             "token_type": "bearer",
             "expires_in": source.access_ttl,
-        }
+        }, status_code=ok)
+
+    @source.app.post("/auth/logout", tags=['Auth'])
+    @source.limiter.limit("10/minute")
+    async def logout(request: Request, logout_data: RefreshData):
+        await source.redis.delete("refresh:" + hashlib.sha256(logout_data.refresh_token.encode()).hexdigest())
+        return JSONResponse({"msg": "Logged out!"}, status_code=ok)

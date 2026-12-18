@@ -13,10 +13,18 @@ class User(base):
     def to_dict(self):
         return {
             'id': self.id,
-            'tag_id': self.email
+            'email': self.email
         }
 
 
 class UsersSchema:
     def __init__(self, db: AbstractDB):
         self.db = db
+
+    def register_user(self, email: str):
+        with self.db.get_session() as session:
+            existing_user = session.query(User).filter(User.email == email).one_or_none()
+            if existing_user is None:
+                new_user = User(email=email)
+                session.add(new_user)
+                session.commit()
