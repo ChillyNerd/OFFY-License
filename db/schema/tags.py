@@ -4,6 +4,7 @@ from sqlalchemy.types import Integer, String
 from db.abstract_db import AbstractDB
 from db.exceptions import TagNotFound, NoAvailableTag
 from db.exceptions.no_access import NoAccess
+from db.exceptions.tag_registered import TagRegistered
 from db.exceptions.user_not_found import UserNotFound
 from db.schema.base import base
 from db.schema.users import User
@@ -29,11 +30,17 @@ class TagsSchema:
     def __init__(self, db: AbstractDB):
         self.db = db
 
-    def find_available_tag(self, tag_id: str):
+    def find_available_tag(self, tag_id: str, device_id: str, email: str):
         with self.db.get_session() as session:
+            user = session.query(User).where(User.email == email).one_or_none()
+            if user is None:
+                raise UserNotFound()
             results = session.query(Tag).where(Tag.tag_id == tag_id).all()
             if len(results) == 0:
                 raise TagNotFound()
+            tag_already_registered = any(map(lambda result: (result.device_id == device_id) and (result.taken_by == user.id), results))
+            if tag_already_registered:
+                raise TagRegistered()
             available_tags = list(filter(lambda result: result.device_id is None, results))
             if len(available_tags) == 0:
                 raise NoAvailableTag()

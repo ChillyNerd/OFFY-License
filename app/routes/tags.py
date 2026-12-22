@@ -7,6 +7,7 @@ from app.models.register import RegisterData
 from app.models.release import ReleaseData
 from db.exceptions import TagNotFound, NoAvailableTag
 from db.exceptions.no_access import NoAccess
+from db.exceptions.tag_registered import TagRegistered
 from db.exceptions.user_not_found import UserNotFound
 
 
@@ -15,13 +16,19 @@ def init(source: AbstractApp):
     @source.limiter.limit("10/minute")
     def register(request: Request, register_data: RegisterData, email: str = Depends(source.current_user)):
         try:
-            available_tag = source.db.tags_schema.find_available_tag(register_data.tag_id)
+            available_tag = source.db.tags_schema.find_available_tag(register_data.tag_id, register_data.device_id, email)
         except TagNotFound:
             source.log.warning(f"Tag {register_data.tag_id} is not found")
             return JSONResponse({"msg": f"Tag {register_data.tag_id} is not found"}, status_code=client_error)
         except NoAvailableTag:
             source.log.info(f"Tag {register_data.tag_id} is not available")
             return JSONResponse({"msg": f"Tag {register_data.tag_id} is not available"}, status_code=not_available)
+        except TagRegistered:
+            source.log.info(f"Tag {register_data.tag_id} is already registered with device {register_data.device_id}")
+            return JSONResponse({"msg": f"Tag {register_data.tag_id} is already registered with device {register_data.device_id}"}, status_code=ok)
+        except UserNotFound:
+            source.log.error(f"There is no user with email {email}")
+            return JSONResponse({"msg": f"There is no user with email {email}"}, status_code=not_found)
         try:
             source.db.tags_schema.register_tag_device(available_tag.id, register_data.device_id, email)
         except UserNotFound:
